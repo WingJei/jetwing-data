@@ -1,6 +1,7 @@
 # Copy of .github/workflows/erp-rates.yml in the public jetwing-data repo.
-# Every Monday 2am Singapore time (and on demand): fetch ERP rates from LTA DataMall with the
-# LTA_DATAMALL_KEY secret and publish erp-rates.json on GitHub Pages. The key never leaves GitHub.
+# Every Monday 2am Singapore time (and on demand / on push): read LTA's official static ERP files
+# on DataMall (rate report PDF + gantry map; public, no key needed) and publish erp-rates.json on
+# GitHub Pages. If anything looks wrong the job stops and last week's file stays up.
 name: Weekly ERP rates
 
 on:
@@ -27,11 +28,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check the tidying code
-        run: node --test normalize.test.mjs
-      - name: Fetch ERP rates from LTA DataMall
-        env:
-          LTA_DATAMALL_KEY: ${{ secrets.LTA_DATAMALL_KEY }}
+      - name: Install (pdfjs-dist, to read the PDF)
+        run: npm ci
+      - name: Check the readers against a saved LTA report
+        run: npm test
+      - name: Build erp-rates.json from LTA DataMall's static files
         run: node build-erp-rates.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

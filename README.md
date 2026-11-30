@@ -2,17 +2,21 @@
 
 Public data for the JetWing app. No personal data, no app code.
 
-**erp-rates.json**: Singapore ERP rates, fetched weekly (Monday 2am SGT) from LTA DataMall by a
-GitHub Action and published on GitHub Pages. The app downloads this one small file; nothing is
-sent back.
+**[erp-rates.json](https://wingjei.github.io/jetwing-data/erp-rates.json)**: Singapore ERP base
+rates and gantry positions, rebuilt every Monday 2am SGT by a GitHub Action and published on
+GitHub Pages. The app downloads this one small file; nothing is sent back.
 
-- The LTA DataMall key is stored only as a GitHub Actions secret (`LTA_DATAMALL_KEY`). It is never
-  in this repo, the app, or the published file.
+- Source: LTA DataMall static datasets (LTA removed its ERP Rates API on 30 Sep 2024):
+  "ERP Rates.zip" (base rate report PDF, cars; other vehicles via its factors, e.g. motorcycles
+  x0.5) and "ERPGantry_<month>.zip" (gantry map, SVY21 grid converted to GPS). Public downloads;
+  no API key is used.
 - ERP amounts are estimates for reminders. The actual charge is the one deducted by your OBU.
-- Contains information from ERP Rates from LTA DataMall, made available under the terms of the
-  Singapore Open Data Licence version 1.0.
+- Gantries LTA's map file has no position for are listed in `missingLocations`.
+- Contains information from ERP Rates and ERP Gantry from LTA DataMall, made available under the
+  terms of the Singapore Open Data Licence version 1.0.
 
-Files: `build-erp-rates.mjs` (fetch and write `site/`), `normalize.mjs` (tidying, tested by
-`node --test normalize.test.mjs`), `.github/workflows/erp-rates.yml` (the weekly job).
+Files: `build-erp-rates.mjs` (downloads and writes `site/`), `pdfRates.mjs` (reads the rate
+tables by position), `pdfItems.mjs` (PDF text with positions, via pdfjs-dist), `geo.mjs` (zip,
+shapefile, SVY21 to GPS). Tests: `npm test` (uses a saved LTA report in `fixtures/`).
 
 The source of truth for these files is `scripts/erp-rates/` in the JetWing app repo.

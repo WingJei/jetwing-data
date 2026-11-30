@@ -1,0 +1,13 @@
+{
+  "name": "jetwing-erp-rates",
+  "private": true,
+  "type": "module",
+  "description": "Weekly ERP rate file for JetWing (runs in GitHub Actions in the public jetwing-data repo).",
+  "scripts": {
+    "test": "node --test geo.test.mjs pdfRates.test.mjs",
+    "build": "node build-erp-rates.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38"
+  }
+}
