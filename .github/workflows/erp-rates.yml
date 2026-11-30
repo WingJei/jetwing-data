@@ -1,0 +1,48 @@
+# Copy of .github/workflows/erp-rates.yml in the public jetwing-data repo.
+# Every Monday 2am Singapore time (and on demand): fetch ERP rates from LTA DataMall with the
+# LTA_DATAMALL_KEY secret and publish erp-rates.json on GitHub Pages. The key never leaves GitHub.
+name: Weekly ERP rates
+
+on:
+  schedule:
+    - cron: '0 18 * * 0' # Sunday 18:00 UTC = Monday 02:00 SGT
+  workflow_dispatch:
+  push:
+    branches: [main] # also run when these files change
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the tidying code
+        run: node --test normalize.test.mjs
+      - name: Fetch ERP rates from LTA DataMall
+        env:
+          LTA_DATAMALL_KEY: ${{ secrets.LTA_DATAMALL_KEY }}
+        run: node build-erp-rates.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
