@@ -15,7 +15,14 @@ GitHub Pages. The app downloads this one small file; nothing is sent back.
 - Contains information from ERP Rates and ERP Gantry from LTA DataMall, made available under the
   terms of the Singapore Open Data Licence version 1.0.
 
-Files: `build-erp-rates.mjs` (downloads and writes `site/`), `pdfRates.mjs` (reads the rate
+**[carpark-rates.json](https://wingjei.github.io/jetwing-data/carpark-rates.json)**: HDB car parks
+that sell short-term parking (position, Central Area, night parking, Sunday free parking, coupon)
+plus HDB's published short-term rates, used for parking-fee estimates after auto trips. Source:
+data.gov.sg "HDB Carpark Information" (public API, no key). Contains information from HDB Carpark
+Information from data.gov.sg, made available under the terms of the Singapore Open Data Licence
+version 1.0. Estimates only. If data.gov.sg is down, last week's file is kept.
+
+Files: `build-carpark-rates.mjs` + `carparks.mjs` (car parks), `build-erp-rates.mjs` (downloads and writes `site/`), `pdfRates.mjs` (reads the rate
 tables by position), `pdfItems.mjs` (PDF text with positions, via pdfjs-dist), `geo.mjs` (zip,
 shapefile, SVY21 to GPS). Tests: `npm test` (uses a saved LTA report in `fixtures/`).
 

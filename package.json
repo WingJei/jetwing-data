@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Weekly ERP rate file for JetWing (runs in GitHub Actions in the public jetwing-data repo).",
   "scripts": {
-    "test": "node --test geo.test.mjs pdfRates.test.mjs",
+    "test": "node --test geo.test.mjs pdfRates.test.mjs carparks.test.mjs",
     "build": "node build-erp-rates.mjs"
   },
   "dependencies": {

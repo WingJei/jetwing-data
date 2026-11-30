@@ -1,7 +1,7 @@
 # Copy of .github/workflows/erp-rates.yml in the public jetwing-data repo.
 # Every Monday 2am Singapore time (and on demand / on push): read LTA's official static ERP files
 # on DataMall (rate report PDF + gantry map; public, no key needed) and publish erp-rates.json on
-# GitHub Pages. If anything looks wrong the job stops and last week's file stays up.
+# GitHub Pages, plus carpark-rates.json (HDB car parks from data.gov.sg). If anything looks wrong the job stops and last week's file stays up.
 name: Weekly ERP rates
 
 on:
@@ -34,6 +34,8 @@ jobs:
         run: npm test
       - name: Build erp-rates.json from LTA DataMall's static files
         run: node build-erp-rates.mjs
+      - name: Add carpark-rates.json (HDB car parks from data.gov.sg; never fails the job)
+        run: node build-carpark-rates.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
