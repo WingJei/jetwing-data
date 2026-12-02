@@ -36,6 +36,11 @@ jobs:
         run: node build-erp-rates.mjs
       - name: Add carpark-rates.json (HDB car parks from data.gov.sg; never fails the job)
         run: node build-carpark-rates.mjs
+      - name: Add the JetWing web preview (built in the app repo by scripts/web-demo/build.mjs)
+        run: |
+          mkdir -p site
+          cp -r preview site/preview
+          cp preview/404.html site/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

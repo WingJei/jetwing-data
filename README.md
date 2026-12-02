@@ -27,3 +27,10 @@ tables by position), `pdfItems.mjs` (PDF text with positions, via pdfjs-dist), `
 shapefile, SVY21 to GPS). Tests: `npm test` (uses a saved LTA report in `fixtures/`).
 
 The source of truth for these files is `scripts/erp-rates/` in the JetWing app repo.
+
+## JetWing web preview
+
+`preview/` holds a browser version of the JetWing app with sample data, for testers to try the
+screens: https://wingjei.github.io/jetwing-data/preview/ . It's built in the app repository with
+`node scripts/web-demo/build.mjs <folder> /jetwing-data/preview` and copied here; the workflow
+publishes it next to the rate files.
