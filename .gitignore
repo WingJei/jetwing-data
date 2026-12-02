@@ -1,2 +1,5 @@
 site/
 node_modules/
+
+# The web preview needs its own node_modules folder (the browser database file lives there).
+!preview/**/node_modules/
