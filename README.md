@@ -22,7 +22,18 @@ data.gov.sg "HDB Carpark Information" (public API, no key). Contains information
 Information from data.gov.sg, made available under the terms of the Singapore Open Data Licence
 version 1.0. Estimates only. If data.gov.sg is down, last week's file is kept.
 
-Files: `build-carpark-rates.mjs` + `carparks.mjs` (car parks), `build-erp-rates.mjs` (downloads and writes `site/`), `pdfRates.mjs` (reads the rate
+It also lists malls, hotels, attractions and URA off-street car parks (`malls`) from data.gov.sg
+"Carpark Rates": the published rate text and, where it can be read, the rates as time windows the
+app can price (`mallRates.mjs`). Their positions come from `mall-places.json`, looked up once with
+OpenStreetMap's Nominatim (`node geocode-malls.mjs`; only new names are looked up). Car park
+positions © OpenStreetMap contributors (ODbL). If "Carpark Rates" can't be read, the HDB part
+still goes out.
+
+Both files carry `holidays` (Singapore public holidays, from the Ministry of Manpower list on
+data.gov.sg, Singapore Open Data Licence v1.0): no ERP charging and Sunday-style free parking on
+those days. Left out for a week if the list can't be read.
+
+Files: `holidays.mjs` (public holidays), `build-carpark-rates.mjs` + `carparks.mjs` (HDB car parks) + `mallRates.mjs` / `mall-places.json` (malls), `build-erp-rates.mjs` (downloads and writes `site/`), `pdfRates.mjs` (reads the rate
 tables by position), `pdfItems.mjs` (PDF text with positions, via pdfjs-dist), `geo.mjs` (zip,
 shapefile, SVY21 to GPS). Tests: `npm test` (uses a saved LTA report in `fixtures/`).
 

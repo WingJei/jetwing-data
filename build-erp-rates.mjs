@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { gantryPoints, readDbf, readShp, unzip } from './geo.mjs';
+import { fetchHolidays, HOLIDAY_ATTRIBUTION } from './holidays.mjs';
 import { pdfItems } from './pdfItems.mjs';
 import { parseReport } from './pdfRates.mjs';
 
@@ -66,12 +67,14 @@ const charged = [...new Set(report.zones.flatMap((z) => z.gantries))].sort((a, b
 const missing = charged.filter((no) => !located.has(no));
 const now = new Date();
 const day = now.toISOString().slice(0, 10);
+// No ERP charging on public holidays (left out if the list can't be read).
+const holidays = await fetchHolidays();
 const file = {
   format: 'jetwing-erp-rates',
   version: 1,
   fetched: now.toISOString(),
   effective: report.effective,
-  attribution: `Contains information from ERP Rates and ERP Gantry accessed on ${day} from LTA DataMall, made available under the terms of the Singapore Open Data Licence version 1.0.`,
+  attribution: `Contains information from ERP Rates and ERP Gantry accessed on ${day} from LTA DataMall, made available under the terms of the Singapore Open Data Licence version 1.0.${holidays ? ` ${HOLIDAY_ATTRIBUTION}` : ''}`,
   note: 'Base rates for estimates and reminders only. The actual ERP charge is the one deducted by your OBU.',
   // Other vehicles pay the base (car) rate times this.
   vehicleFactors: report.factors,
@@ -79,6 +82,8 @@ const file = {
   gantries: charged.map((no) => ({ no, name: report.names[String(no)] ?? null, points: located.get(no) ?? [] })),
   // Charging gantries LTA's map file has no position for yet: no departure alert near these.
   missingLocations: missing,
+  // Singapore public holidays ("YYYY-MM-DD"): no ERP charging.
+  ...(holidays ? { holidays } : {}),
 };
 
 console.log(
