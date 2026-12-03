@@ -33,6 +33,13 @@ Both files carry `holidays` (Singapore public holidays, from the Ministry of Man
 data.gov.sg, Singapore Open Data Licence v1.0): no ERP charging and Sunday-style free parking on
 those days. Left out for a week if the list can't be read.
 
+**[petrol-deals.json](https://wingjei.github.io/jetwing-data/petrol-deals.json)**: the Discount
+guide on the app's Fuel up page: ways to pay less at each Singapore station (member cards, bank
+cards) and tips for Malaysia. Written and checked by hand from the stations' and banks' public
+pages and comparison sites; `checked` is the date of the last check. A guide only: deals change and
+most need a minimum card spend. Text only, no logos. A copy ships in the app (`src/logic/petrolDeals.ts`
+imports this file), and the app uses whichever is newer.
+
 Files: `holidays.mjs` (public holidays), `build-carpark-rates.mjs` + `carparks.mjs` (HDB car parks) + `mallRates.mjs` / `mall-places.json` (malls), `build-erp-rates.mjs` (downloads and writes `site/`), `pdfRates.mjs` (reads the rate
 tables by position), `pdfItems.mjs` (PDF text with positions, via pdfjs-dist), `geo.mjs` (zip,
 shapefile, SVY21 to GPS). Tests: `npm test` (uses a saved LTA report in `fixtures/`).

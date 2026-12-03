@@ -1,0 +1,105 @@
+{
+  "format": "jetwing-petrol-deals",
+  "version": 1,
+  "checked": "2026-12-04",
+  "note": "A guide only. Deals change often, and most bank discounts need a minimum monthly card spend and have a cap. Check the station's and the bank's current terms before you pump.",
+  "all": [
+    {
+      "title": "Stack your savings",
+      "detail": "The biggest savings come from stacking: the station's own member discount, then a bank card discount, then cashback on what you paid."
+    },
+    {
+      "title": "Check the minimum spend",
+      "detail": "Most top petrol card rates only apply if you spend enough on that card each month. Below that, you usually get just the basic discount."
+    }
+  ],
+  "stations": {
+    "Esso": [
+      {
+        "title": "Show your Esso Smiles card",
+        "detail": "Free to join. Show the Smiles card or app when you pay for about 5% off, on top of other discounts."
+      },
+      {
+        "title": "Pay with a Citi card",
+        "detail": "Citi cards get extra discounts at Esso: about 14% in total with most Citi cards, and up to about 21% with the Citi Cash Back card (with Smiles)."
+      },
+      {
+        "title": "Or the DBS Esso card",
+        "detail": "An instant discount at the pump, plus a rebate if you meet the monthly spend. Up to about 23% in total."
+      },
+      {
+        "title": "Kris+ for miles",
+        "detail": "Smiles members paying through the Kris+ app get about 12% off. This replaces other card discounts, so it suits people collecting miles."
+      }
+    ],
+    "Shell": [
+      {
+        "title": "Use the Shell GO+ app",
+        "detail": "Shell's free rewards programme. Scan it when you pay to earn rewards on every fill-up."
+      },
+      {
+        "title": "Pay with a UOB One card",
+        "detail": "Up to about 21% off in total at Shell when you meet the card's monthly spend."
+      },
+      {
+        "title": "Or Citi Cash Back / HSBC",
+        "detail": "Citi Cash Back is a close alternative. HSBC often runs Shell promotions too; check their current offer."
+      }
+    ],
+    "Caltex": [
+      {
+        "title": "Pay with an OCBC 365 card",
+        "detail": "The usual pick for Caltex: up to about 23% off in total when you meet the card's monthly spend."
+      },
+      {
+        "title": "Standard Chartered promotions",
+        "detail": "Standard Chartered runs Caltex promotions from time to time. Check their current offer."
+      }
+    ],
+    "SPC": [
+      {
+        "title": "Show your SPC&U card",
+        "detail": "Free to join. SPC&U members get an instant member discount at every SPC station."
+      },
+      {
+        "title": "POSB Everyday card, no minimum spend",
+        "detail": "With your SPC&U card, about 20% off in total, even without a minimum monthly spend."
+      },
+      {
+        "title": "Or a UOB One card",
+        "detail": "Up to about 22% off in total at SPC when you meet the card's monthly spend."
+      }
+    ],
+    "Sinopec": [
+      {
+        "title": "Join Sinopec X Rewards",
+        "detail": "Free to join. Earn X points for every litre, which you can use on later fill-ups."
+      },
+      {
+        "title": "Pay with an OCBC 365 card",
+        "detail": "Up to about 23% off in total when you meet the card's monthly spend. Some stations go higher during promotions."
+      },
+      {
+        "title": "Look out for station promotions",
+        "detail": "Sinopec often runs time-limited discounts at selected stations, which stack with OCBC card discounts."
+      }
+    ]
+  },
+  "myr": [
+    {
+      "title": "Use a card with no overseas fee",
+      "detail": "Many cards add about 3% on ringgit purchases. A multi-currency card or debit card with no overseas fee keeps more in your pocket."
+    },
+    {
+      "title": "Join the station's member card",
+      "detail": "Malaysian stations have their own free rewards cards (for example Petronas Mesra) that earn points on RON97."
+    }
+  ],
+  "examples": {
+    "Esso": "Example: an S$80 fill with Smiles + Citi Cash Back (about 21% off) costs about S$63.",
+    "Shell": "Example: an S$80 fill with UOB One (about 21% off) costs about S$63.",
+    "Caltex": "Example: an S$80 fill with OCBC 365 (about 23% off) costs about S$62.",
+    "SPC": "Example: an S$80 fill with SPC&U + POSB Everyday (about 20% off) costs about S$64.",
+    "Sinopec": "Example: an S$80 fill with OCBC 365 (about 23% off) costs about S$62."
+  }
+}

@@ -36,6 +36,10 @@ jobs:
         run: node build-erp-rates.mjs
       - name: Add carpark-rates.json (HDB car parks from data.gov.sg; never fails the job)
         run: node build-carpark-rates.mjs
+      - name: Add petrol-deals.json (the Fuel up Discount guide; checked and edited by hand)
+        run: |
+          mkdir -p site
+          cp petrol-deals.json site/petrol-deals.json
       - name: Add the JetWing web preview (built in the app repo by scripts/web-demo/build.mjs)
         run: |
           mkdir -p site
