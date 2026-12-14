@@ -1,0 +1,102 @@
+# Copy of .github/workflows/road-packs.yml in the public jetwing-data repo (scripts in its roads/).
+# On the 1st of every month (and on demand): build a road map pack for every country (big countries
+# by area) from Geofabrik's OpenStreetMap extracts, and put them, with the list the app reads
+# (index.json), on the "roads" release. Map data (c) OpenStreetMap contributors, ODbL.
+# Free for a public repo. A pack that fails to build keeps last month's copy.
+name: Monthly road maps
+
+on:
+  schedule:
+    - cron: '0 19 1 * *' # 1st of the month, 19:00 UTC = 03:00 SGT on the 2nd
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['roads/**', '.github/workflows/road-packs.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: road-packs
+  cancel-in-progress: false
+
+env:
+  GROUPS: 20
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.groups.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Decide the packs (one per country; big countries by area)
+        run: |
+          curl -sfL -o index-v1-nogeom.json https://download.geofabrik.de/index-v1-nogeom.json
+          python roads/plan_packs.py index-v1-nogeom.json plan "$GROUPS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - name: Make sure the "roads" release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view roads >/dev/null 2>&1 || gh release create roads --title "Road maps" --notes "Road map packs for the Jet Wings app, rebuilt monthly. Map data (c) OpenStreetMap contributors, ODbL."
+      - id: groups
+        run: echo "list=$(python -c "import json; print(json.dumps(list(range($GROUPS))))")" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJson(needs.plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install osmium==4.*
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - name: Build this group's packs
+        run: cd roads && python build_shard.py ../plan/shards.json ${{ matrix.group }} ../out
+      - name: Upload them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(out/*.jwrp)
+          if [ ${#files[@]} -gt 0 ]; then gh release upload roads "${files[@]}" --clobber; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-${{ matrix.group }}
+          path: out/*.meta.json
+          if-no-files-found: ignore
+
+  catalogue:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: meta-*
+          path: meta
+      - name: Publish the list the app reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python roads/write_catalogue.py meta "https://github.com/${{ github.repository }}/releases/download/roads" index.json
+          gh release upload roads index.json --clobber

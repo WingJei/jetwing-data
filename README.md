@@ -46,6 +46,15 @@ shapefile, SVY21 to GPS). Tests: `npm test` (uses a saved LTA report in `fixture
 
 The source of truth for these files is `scripts/erp-rates/` in the JetWing app repo.
 
+**Road maps** (release [`roads`](https://github.com/WingJei/jetwing-data/releases/tag/roads)): one road
+map pack per country (big countries by state or province) so the app can match trip routes to the
+roads on the phone, plus `index.json`, the list the app reads. Rebuilt on the 1st of every month by
+`.github/workflows/road-packs.yml` from [Geofabrik](https://download.geofabrik.de/)'s OpenStreetMap
+extracts (`roads/plan_packs.py` picks the packs, `roads/build_pack.py` builds one, `roads/build_shard.py`
+runs a group, `roads/write_catalogue.py` writes the list). Kept on a release, not Pages, because the
+packs are large. Map data © OpenStreetMap contributors, ODbL. Nothing is sent back: the app only
+downloads the packs it needs.
+
 ## JetWing web preview
 
 `preview/` holds a browser version of the JetWing app with sample data, for testers to try the
