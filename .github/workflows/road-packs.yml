@@ -35,7 +35,7 @@ jobs:
           python-version: '3.12'
       - name: Decide the packs (one per country; big countries by area)
         run: |
-          curl -sfL -o index-v1-nogeom.json https://download.geofabrik.de/index-v1-nogeom.json
+          curl -sfL --retry 6 --retry-delay 30 --retry-all-errors -o index-v1-nogeom.json https://download.geofabrik.de/index-v1-nogeom.json
           python roads/plan_packs.py index-v1-nogeom.json plan "$GROUPS"
       - uses: actions/upload-artifact@v4
         with:
