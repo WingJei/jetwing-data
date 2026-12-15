@@ -10,6 +10,7 @@ shards.json (the packs split into groups of about equal size, one group per buil
 import json
 import os
 import sys
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -20,10 +21,18 @@ OVERLAPS = {'us-midwest', 'us-northeast', 'us-pacific', 'us-south', 'us-west'}
 CODES = {'hong-kong': ['HK'], 'macau': ['MO'], 'gcc-states': ['QA', 'AE', 'OM', 'BH', 'KW', 'SA']}
 
 
-def size_of(url):
-    req = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'jetwing-data road packs'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return int(r.headers.get('Content-Length') or 0)
+def size_of(url, tries=6):
+    # Geofabrik turns busy callers away for a while: wait and ask again.
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'jetwing-data road packs'})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return int(r.headers.get('Content-Length') or 0)
+        except Exception as e:
+            if attempt == tries - 1:
+                raise
+            print(f'.. size of {url} failed ({e}), trying again', flush=True)
+            time.sleep(20 * (attempt + 1))
 
 
 def main(index_path, out_dir, shards=20):
@@ -40,9 +49,9 @@ def main(index_path, out_dir, shards=20):
     # Countries: regions with country codes whose parent isn't the same country.
     countries = [r for r in regions if iso(r) and not (r.get('parent') in by_id and iso(by_id[r['parent']]))]
     packs = []
-    # Every extract's size, 16 at a time.
+    # Every extract's size, 4 at a time.
     with_pbf = [r for r in regions if 'pbf' in r.get('urls', {})]
-    with ThreadPoolExecutor(16) as pool:
+    with ThreadPoolExecutor(4) as pool:
         sizes = dict(zip([r['id'] for r in with_pbf], pool.map(lambda r: size_of(r['urls']['pbf']), with_pbf)))
 
     def add(r, codes, country_name):
