@@ -61,7 +61,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install osmium==4.*
+      - run: pip install osmium==4.* numpy==2.*
+      # Big countries need more memory than the machine has: lend it 8 GB of disk as spare memory.
+      - name: Add spare memory
+        run: |
+          sudo fallocate -l 8G /extra-swap && sudo chmod 600 /extra-swap
+          sudo mkswap /extra-swap && sudo swapon /extra-swap
+          free -h
       - uses: actions/download-artifact@v4
         with:
           name: plan

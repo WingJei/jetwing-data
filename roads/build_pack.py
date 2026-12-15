@@ -6,7 +6,7 @@ Malaysia, everyone else their own country, downloaded once after setup; Premium 
 The packs are built every month by .github/workflows/road-packs.yml from Geofabrik's OpenStreetMap
 extracts. Map data (c) OpenStreetMap contributors, ODbL.
 
-    pip install osmium
+    pip install osmium numpy
     python scripts/roads/build_pack.py <extract.osm.pbf | .osm.gz> <out.jwrp>
 
 A pack is cut into tiles of 0.25 x 0.25 degrees (about 27 km), so the phone reads only the tiles a
@@ -31,11 +31,13 @@ A road piece belongs to the tile its `from` junction is in. Pieces are never lon
 10 km, so reading a trip's tiles plus the ring around them finds every road the trip could use.
 """
 
+from array import array
 import math
 import struct
 import sys
 from datetime import date
 
+import numpy as np
 import osmium
 
 VERSION = 1
@@ -128,43 +130,69 @@ def simplify(pts):
 class Roads(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
-        self.ways = []  # (node ids, [(qlat, qlng)], flags)
-        self.uses = {}
+        # (node ids, qlats, qlngs, flags) in compact arrays: a big country has tens of millions of
+        # road points, too many for Python lists on the build machine.
+        self.ways = []
+        # Every road point's node id, the ends of each way twice: a point listed twice or more is
+        # a junction (two roads meet, or a road ends there).
+        self.refs = array('q')
+        self.junctions = None
 
     def way(self, w):
         tags = {t.k: t.v for t in w.tags}
         f = flags_for(tags)
         if not f:
             return
-        ids, pts = [], []
+        ids, lats, lngs = array('q'), array('i'), array('i')
         for n in w.nodes:
             if not n.location.valid():
                 continue
             ids.append(n.ref)
-            pts.append((q(n.location.lat), q(n.location.lon)))
+            lats.append(q(n.location.lat))
+            lngs.append(q(n.location.lon))
         if len(ids) < 2:
             return
         if f[1]:
             ids.reverse()
-            pts.reverse()
-        for i, r in enumerate(ids):
-            self.uses[r] = self.uses.get(r, 0) + (2 if i in (0, len(ids) - 1) else 1)
-        self.ways.append((ids, pts, f[0]))
+            lats.reverse()
+            lngs.reverse()
+        self.refs.extend(ids)
+        self.refs.append(ids[0])
+        self.refs.append(ids[-1])
+        self.ways.append((ids, lats, lngs, f[0]))
+
+    def find_junctions(self):
+        refs = np.frombuffer(self.refs, dtype=np.int64).copy()
+        self.refs = None
+        refs.sort()
+        self.junctions = np.unique(refs[1:][refs[1:] == refs[:-1]])
+
+    def at_junction(self, ids):
+        """For each point of a way, whether it is a junction."""
+        a = np.frombuffer(ids, dtype=np.int64)
+        j = self.junctions
+        i = np.minimum(np.searchsorted(j, a), len(j) - 1)
+        return j[i] == a
 
 
 def pieces(roads):
     """Road pieces between junctions: (from point, to point, bends, flags), at most MAX_EDGE_M long."""
     seen = set()
-    for ids, pts, flags in roads.ways:
+    roads.find_junctions()
+    roads.ways.reverse()
+    while roads.ways:
+        # Each way is let go once cut into pieces, so memory goes down as the pieces pile up.
+        ids, lats, lngs, flags = roads.ways.pop()
         start = 0
-        for k in range(1, len(ids)):
-            if k < len(ids) - 1 and roads.uses[ids[k]] < 2:
-                continue
-            seg_ids, seg = ids[start:k + 1], pts[start:k + 1]
+        cuts = [k for k in np.flatnonzero(roads.at_junction(ids)).tolist() if k > 0]
+        if not cuts or cuts[-1] != len(ids) - 1:
+            cuts.append(len(ids) - 1)
+        for k in cuts:
+            seg_ids, seg = ids[start:k + 1], list(zip(lats[start:k + 1], lngs[start:k + 1]))
             start = k
             if seg[0] == seg[-1] and len(seg) <= 2:
                 continue
-            key = (seg_ids[0], seg_ids[-1], tuple(seg_ids[1:4]))
+            key = hash((seg_ids[0], seg_ids[-1], tuple(seg_ids[1:4])))
             if key in seen:
                 continue
             seen.add(key)

@@ -16,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 SPLIT_BYTES = 700_000_000
 # Groups of areas listed next to the same areas (the US has both regions and states): skip them.
 OVERLAPS = {'us-midwest', 'us-northeast', 'us-pacific', 'us-south', 'us-west'}
+# Areas Geofabrik lists without their own country codes (they would show as their parent's).
+CODES = {'hong-kong': ['HK'], 'macau': ['MO'], 'gcc-states': ['QA', 'AE', 'OM', 'BH', 'KW', 'SA']}
 
 
 def size_of(url):
@@ -49,13 +51,13 @@ def main(index_path, out_dir, shards=20):
         kids = [k for k in children.get(r['id'], []) if 'pbf' in k.get('urls', {}) and k['id'] not in OVERLAPS]
         if size > SPLIT_BYTES and kids:
             for k in kids:
-                add(k, codes, country_name)
+                add(k, CODES.get(k['id'], codes), country_name)
             return
-        name = r['name'] if r['name'] == country_name else f"{r['name']}, {country_name}"
+        name = r['name'] if r['name'] == country_name or r['id'] in CODES else f"{r['name']}, {country_name}"
         packs.append({'id': r['id'].replace('/', '-'), 'name': name, 'countries': codes, 'pbf': url, 'pbf_bytes': size})
 
     for c in countries:
-        add(c, iso(c), c['name'])
+        add(c, CODES.get(c['id'], iso(c)), c['name'])
     print(f'{len(packs)} packs from {len(countries)} countries, {sum(p["pbf_bytes"] for p in packs) / 1e9:.1f} GB of extracts')
 
     # Biggest first into the lightest group.
