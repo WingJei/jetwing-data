@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GROUPS: 20
+  GROUPS: 30
 
 jobs:
   plan:
@@ -51,7 +51,7 @@ jobs:
   build:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
@@ -72,9 +72,13 @@ jobs:
         with:
           name: plan
           path: plan
+      # GitHub stops a job at 6 hours. Stop building a little before that, so the packs already
+      # built are still uploaded and listed (the rest keep last month's copy).
       - name: Build this group's packs
+        timeout-minutes: 330
         run: cd roads && python build_shard.py ../plan/shards.json ${{ matrix.group }} ../out
       - name: Upload them to the release
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -82,14 +86,15 @@ jobs:
           files=(out/*.jwrp)
           if [ ${#files[@]} -gt 0 ]; then gh release upload roads "${files[@]}" --clobber; fi
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: meta-${{ matrix.group }}
           path: out/*.meta.json
           if-no-files-found: ignore
 
   catalogue:
-    needs: build
-    if: ${{ !cancelled() }}
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,9 +105,13 @@ jobs:
         with:
           pattern: meta-*
           path: meta
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
       - name: Publish the list the app reads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python roads/write_catalogue.py meta "https://github.com/${{ github.repository }}/releases/download/roads" index.json
+          python roads/write_catalogue.py meta "https://github.com/${{ github.repository }}/releases/download/roads" index.json plan/packs.json
           gh release upload roads index.json --clobber

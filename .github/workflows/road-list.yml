@@ -1,0 +1,38 @@
+# Rewrites the road map list (index.json on the "roads" release) from the pack files already
+# there, without building anything: a few minutes instead of hours. Runs on demand, and when the
+# list script changes. The monthly build (road-packs.yml) writes the list the same way at its end.
+name: Road map list
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['roads/write_catalogue.py', '.github/workflows/road-list.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: road-list
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Names and country codes of the packs (the same plan as the monthly build)
+        run: |
+          curl -sfL --retry 6 --retry-delay 30 --retry-all-errors -o index-v1-nogeom.json https://download.geofabrik.de/index-v1-nogeom.json
+          python roads/plan_packs.py index-v1-nogeom.json plan 30
+      - name: Publish the list the app reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p meta
+          python roads/write_catalogue.py meta "https://github.com/${{ github.repository }}/releases/download/roads" index.json plan/packs.json
+          gh release upload roads index.json --clobber

@@ -51,10 +51,13 @@ def build_one(p, out_dir):
     try:
         print(f"== {p['name']} ({p['pbf_bytes'] / 1e6:.0f} MB extract)", flush=True)
         download(p['pbf'], src, p['pbf_bytes'])
-        info = build(src, os.path.join(out_dir, f"{p['id']}.jwrp"))
+        # Written under a temporary name, so a build cut off by the time limit is never uploaded.
+        part = os.path.join(out_dir, f"{p['id']}.jwrp.part")
+        info = build(src, part)
         meta = {'id': p['id'], 'name': p['name'], 'countries': p['countries'], **info}
         with open(os.path.join(out_dir, f"{p['id']}.meta.json"), 'w', encoding='utf-8') as f:
             json.dump(meta, f, ensure_ascii=False)
+        os.replace(part, os.path.join(out_dir, f"{p['id']}.jwrp"))
         return True
     except Exception:
         traceback.print_exc()
