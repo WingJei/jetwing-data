@@ -25,6 +25,13 @@ test('only ERP gantries (type P), including the newer OS0NN numbers', () => {
   assert.equal(erpGantryNumber({ TYP_CD: 'P', GNTRY_NUM: 'UNK' }), null);
 });
 
+test('ERP 2.0 map files with renamed columns still give the number', () => {
+  assert.equal(erpGantryNumber({ ZONE_NO: '47' }), 47);
+  assert.equal(erpGantryNumber({ CHRG_PT_ID: 'OS041 ' }), 41);
+  assert.equal(erpGantryNumber({ NAME: 'Bukit Timah' }), null);
+  assert.equal(erpGantryNumber({ TYP_CD: 'E', ZONE_NO: '47' }), null);
+});
+
 test('a number found in two places keeps both; both directions of one gantry count once', () => {
   const rows = [
     { TYP_CD: 'P', GNTRY_NUM: '28' },

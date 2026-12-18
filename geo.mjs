@@ -143,10 +143,20 @@ export function svy21ToWgs84(E, N) {
   return { lat: lat / rad, lng: lng / rad };
 }
 
-/** ERP gantry number from the shapefile ("47", or newer "OS041" = 41). Null for other gantries. */
+/**
+ * ERP gantry number from the shapefile ("47", or newer "OS041" = 41). Null for other gantries.
+ * ERP 2.0 (from 1 Jan 2027): the gantry frames come down and the same places become charging
+ * zones, so LTA may rename the map file and its columns. A file without GNTRY_NUM is read from
+ * the first column whose name looks like a gantry/zone/charging-point number, and the TYP_CD
+ * check (structure type; "P" = ERP) only applies when the file still has that column.
+ */
 export function erpGantryNumber(row) {
-  if (row.TYP_CD !== 'P') return null; // other overhead structures (signs, height bars)
-  const m = /^(?:OS0*)?(\d{1,3})$/.exec(row.GNTRY_NUM ?? '');
+  if ('TYP_CD' in row && row.TYP_CD !== 'P') return null; // other overhead structures (signs, height bars)
+  const key =
+    'GNTRY_NUM' in row
+      ? 'GNTRY_NUM'
+      : Object.keys(row).find((k) => /^(GNTRY|GANTRY|ERP|ZONE|CHRG|CHARG|CP)[A-Z_]*?(NUM|NO|ID)$/i.test(k));
+  const m = /^(?:OS0*)?(\d{1,3})$/.exec(String((key && row[key]) ?? '').trim());
   return m ? Number(m[1]) : null;
 }
 

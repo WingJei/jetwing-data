@@ -3,6 +3,11 @@
 // DataMall instead (public downloads, no key needed):
 //   - "ERP Rates.zip" → the base rate report PDF (cars; motorcycles x0.5 etc. from its last page)
 //   - "ERPGantry_<Mon><Year>.zip" → gantry positions (shapefile, SVY21 grid)
+// ERP 2.0 (1 Jan 2027): the gantry frames come down (by about Jun 2027) and the same places
+// become charging zones the OBU finds by satellite. Charging still happens at those places, so
+// the positions stay right, but LTA may rename or drop the map file. So the map is read from any
+// "ERP…_<Mon><Year>.zip" on the Geospatial list, and a zone the map can't place keeps its position
+// from last week's published file. Only the rates must come from LTA each week.
 // Writes site/erp-rates.json and site/index.html for GitHub Pages. If anything looks wrong it
 // stops (shown as a GitHub annotation) and last week's file stays up.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -40,7 +45,12 @@ const link = (re, what) => {
   return SITE + m[1].replace(/ /g, '%20');
 };
 const ratesUrl = link(/href="([^"]*\/ERP%20Rates\.zip|[^"]*\/ERP Rates\.zip)"/i, '"ERP Rates.zip"');
-const gantryUrl = link(/href="([^"]*\/ERPGantry_[A-Za-z]+\d{4}\.zip)"/, '"ERPGantry" map');
+// The map: "ERPGantry_Sep2026.zip" today; any "ERP…_<Mon><Year>.zip" in Geospatial after ERP 2.0.
+const mapMatch =
+  /href="([^"]*\/ERPGantry_[A-Za-z]+\d{4}\.zip)"/.exec(page) ??
+  /href="([^"]*\/Geospatial\/ERP[A-Za-z]*_[A-Za-z]+\d{4}\.zip)"/i.exec(page);
+const gantryUrl = mapMatch ? SITE + mapMatch[1].replace(/ /g, '%20') : null;
+const warn = (msg) => console.log(`::warning::${msg}`);
 
 // 2. Rates from the PDF report.
 const ratesZip = unzip(Buffer.from(await (await get(ratesUrl, 'ERP Rates.zip')).arrayBuffer()));
@@ -54,17 +64,53 @@ try {
 }
 if (!report.effective) fail('No "With Effect From" date found in the ERP rate report.');
 
-// 3. Gantry positions from the shapefile.
-const gantryZip = unzip(Buffer.from(await (await get(gantryUrl, 'ERPGantry zip')).arrayBuffer()));
-const shp = Object.entries(gantryZip).find(([n]) => /\.shp$/i.test(n))?.[1];
-const dbf = Object.entries(gantryZip).find(([n]) => /\.dbf$/i.test(n))?.[1];
-if (!shp || !dbf) fail('The ERPGantry zip has no .shp/.dbf; LTA may have changed the format.');
-const located = new Map(gantryPoints(readDbf(dbf), readShp(shp)).map((g) => [g.no, g.points]));
-if (located.size < 30) fail(`Only ${located.size} ERP gantries found on the map; something is wrong.`);
+// 3. Gantry / charging-zone positions from the shapefile. A map problem doesn't stop the job by
+// itself: whatever the map can't place comes from last week's file (step 3b).
+async function readMap() {
+  if (!gantryUrl) {
+    warn("Couldn't find the ERP map on the DataMall static datasets page (renamed for ERP 2.0?).");
+    return new Map();
+  }
+  try {
+    const res = await fetch(gantryUrl, { headers: { 'user-agent': 'jetwing-data weekly ERP file (GitHub Actions)' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const zip = unzip(Buffer.from(await res.arrayBuffer()));
+    const shp = Object.entries(zip).find(([n]) => /\.shp$/i.test(n))?.[1];
+    const dbf = Object.entries(zip).find(([n]) => /\.dbf$/i.test(n))?.[1];
+    if (!shp || !dbf) throw new Error('no .shp/.dbf inside');
+    return new Map(gantryPoints(readDbf(dbf), readShp(shp)).map((g) => [g.no, g.points]));
+  } catch (e) {
+    warn(`Couldn't read the ERP map ${gantryUrl.split('/').pop()} (${e.message}); LTA may have changed it.`);
+    return new Map();
+  }
+}
+const located = await readMap();
+
+// 3b. Places the map didn't give: keep last week's position (the places don't move under ERP 2.0).
+const charged = [...new Set(report.zones.flatMap((z) => z.gantries))].sort((a, b) => a - b);
+const fromLastWeek = [];
+if (charged.some((no) => !located.has(no))) {
+  try {
+    const res = await fetch('https://wingjei.github.io/jetwing-data/erp-rates.json');
+    const last = res.ok ? await res.json() : null;
+    for (const g of last?.gantries ?? []) {
+      if (!located.has(g.no) && charged.includes(g.no) && Array.isArray(g.points) && g.points.length > 0) {
+        located.set(g.no, g.points);
+        fromLastWeek.push(g.no);
+      }
+    }
+  } catch (e) {
+    warn(`Couldn't read last week's erp-rates.json (${e.message}).`);
+  }
+}
+if (fromLastWeek.length) warn(`Positions kept from last week's file for: ${fromLastWeek.join(', ')}. Check the ERP map on DataMall.`);
 
 // 4. The public file.
-const charged = [...new Set(report.zones.flatMap((z) => z.gantries))].sort((a, b) => a - b);
 const missing = charged.filter((no) => !located.has(no));
+// More than half the charging places with no position: the departure alert would be mostly blind.
+if (missing.length > charged.length / 2) {
+  fail(`Only ${charged.length - missing.length} of ${charged.length} ERP charging places have a map position; something is wrong.`);
+}
 const now = new Date();
 const day = now.toISOString().slice(0, 10);
 // No ERP charging on public holidays (left out if the list can't be read).
