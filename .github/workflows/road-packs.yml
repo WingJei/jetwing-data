@@ -29,15 +29,17 @@ jobs:
     outputs:
       groups: ${{ steps.groups.outputs.list }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Decide the packs (one per country; big countries by area)
         run: |
           curl -sfL --retry 6 --retry-delay 30 --retry-all-errors -o index-v1-nogeom.json https://download.geofabrik.de/index-v1-nogeom.json
           python roads/plan_packs.py index-v1-nogeom.json plan "$GROUPS"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: plan
           path: plan
@@ -57,18 +59,20 @@ jobs:
       matrix:
         group: ${{ fromJson(needs.plan.outputs.groups) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: pip install osmium==4.* numpy==2.*
+      - run: pip install osmium==4.4.0 numpy==2.5.5
       # Big countries need more memory than the machine has: lend it 8 GB of disk as spare memory.
       - name: Add spare memory
         run: |
           sudo fallocate -l 8G /extra-swap && sudo chmod 600 /extra-swap
           sudo mkswap /extra-swap && sudo swapon /extra-swap
           free -h
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: plan
           path: plan
@@ -85,7 +89,7 @@ jobs:
           shopt -s nullglob
           files=(out/*.jwrp)
           if [ ${#files[@]} -gt 0 ]; then gh release upload roads "${files[@]}" --clobber; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
           name: meta-${{ matrix.group }}
@@ -97,15 +101,17 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: meta-*
           path: meta
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: plan
           path: plan
